@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Camto</title>
+    <link rel="icon" href="./assets/camto-mark.svg" type="image/svg+xml" />
+    <meta
+      name="description"
+      content="Camto는 PDF를 읽고, 표시하고, 바로 복습으로 넘기는 데스크톱 학습 앱입니다. Mac은 안정 채널로 direct 다운로드를 제공하고, Windows는 현재 프리뷰 상태로 계속 다듬고 있습니다."
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f4f1eb;
+        --bg-strong: #ebe6de;
+        --surface: rgba(255, 255, 255, 0.72);
+        --surface-strong: rgba(255, 255, 255, 0.88);
+        --line: rgba(14, 20, 26, 0.08);
+        --text: #12181e;
+        --muted: #6a747d;
+        --accent: #0f1720;
+        --shadow: 0 24px 80px rgba(17, 24, 31, 0.12);
+        --shadow-soft: 0 18px 48px rgba(17, 24, 31, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(255, 255, 255, 0.78), transparent 28%),
+          radial-gradient(circle at top right, rgba(216, 222, 228, 0.42), transparent 24%),
+          linear-gradient(180deg, #faf8f4 0%, var(--bg) 54%, var(--bg-strong) 100%);
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button {
+        font: inherit;
+      }
+
+      .shell {
+        width: min(1400px, calc(100vw - 32px));
+        margin: 0 auto;
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 22px 0 12px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .brand-mark {
+        width: 28px;
+        height: 28px;
+        display: block;
+      }
+
+      .nav-links {
+        display: inline-flex;
+        align-items: center;
+        gap: 18px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .hero {
+        padding: 8px 0 28px;
+      }
+
+      .hero-frame {
+        position: relative;
+        overflow: hidden;
+        border-radius: 36px;
+        border: 1px solid rgba(255, 255, 255, 0.62);
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.28)),
+          rgba(255, 255, 255, 0.2);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(22px);
+      }
+
+      .hero-copy {
+        position: relative;
+        z-index: 1;
+        padding: 72px 72px 18px;
+        text-align: center;
+      }
+
+      .eyebrow {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 18px auto 0;
+        max-width: 760px;
+        font-size: clamp(42px, 7vw, 88px);
+        line-height: 0.98;
+        letter-spacing: -0.06em;
+        font-weight: 700;
+      }
+
+      .subline {
+        margin: 16px auto 0;
+        max-width: 540px;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.75;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 28px;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 148px;
+        padding: 14px 20px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 14px;
+        font-weight: 700;
+        transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+      }
+
+      .button:hover {
+        transform: translateY(-1px);
+      }
+
+      .button.primary {
+        background: var(--accent);
+        color: white;
+        box-shadow: 0 18px 32px rgba(15, 23, 32, 0.18);
+      }
+
+      .button.secondary {
+        background: var(--surface-strong);
+        border-color: rgba(15, 23, 32, 0.1);
+        color: var(--text);
+      }
+
+      .button.disabled {
+        background: rgba(255, 255, 255, 0.4);
+        border-color: rgba(15, 23, 32, 0.08);
+        color: rgba(18, 24, 30, 0.45);
+        cursor: default;
+      }
+
+      .button.disabled:hover {
+        transform: none;
+      }
+
+      .visual-wrap {
+        padding: 18px 22px 22px;
+      }
+
+      .hero-brand-stage {
+        position: relative;
+        overflow: hidden;
+        border-radius: 32px;
+        padding: 36px 28px 26px;
+        background:
+          radial-gradient(circle at top, rgba(232, 215, 190, 0.36), transparent 28%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.58));
+        border: 1px solid rgba(255, 255, 255, 0.62);
+        box-shadow: var(--shadow-soft);
+      }
+
+      .hero-brand-stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at center, rgba(255, 255, 255, 0.64), transparent 36%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 30%);
+        pointer-events: none;
+      }
+
+      .hero-brand-mark {
+        position: relative;
+        z-index: 1;
+        width: 78px;
+        height: 78px;
+        display: block;
+        margin: 0 auto;
+        filter: drop-shadow(0 18px 28px rgba(15, 23, 32, 0.12));
+      }
+
+      .hero-brand-copy {
+        position: relative;
+        z-index: 1;
+        margin-top: 18px;
+        text-align: center;
+        display: grid;
+        gap: 10px;
+      }
+
+      .hero-brand-copy span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .hero-brand-copy strong {
+        display: block;
+        font-size: clamp(24px, 3vw, 36px);
+        line-height: 1.08;
+        letter-spacing: -0.04em;
+      }
+
+      .hero-brand-copy p {
+        margin: 0 auto;
+        max-width: 520px;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.8;
+      }
+
+      .hero-brand-pills {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 24px;
+      }
+
+      .hero-brand-pill {
+        padding: 16px 18px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(15, 23, 32, 0.06);
+        text-align: left;
+      }
+
+      .hero-brand-pill strong {
+        display: block;
+        font-size: 14px;
+        line-height: 1.35;
+      }
+
+      .hero-brand-pill span {
+        display: block;
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.65;
+      }
+
+      .footer-block {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding: 0 0 28px;
+      }
+
+      .workflow {
+        padding: 10px 0 24px;
+      }
+
+      .workflow-shell {
+        display: grid;
+        gap: 16px;
+      }
+
+      .workflow-header {
+        padding: 0 4px 6px;
+      }
+
+      .workflow-header span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .workflow-header h2 {
+        margin: 10px 0 0;
+        font-size: clamp(28px, 4vw, 44px);
+        line-height: 1.05;
+        letter-spacing: -0.04em;
+        max-width: 940px;
+      }
+
+      .workflow-header p {
+        margin: 12px 0 0;
+        max-width: 680px;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.8;
+      }
+
+      .workflow-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .workflow-step {
+        position: relative;
+        overflow: hidden;
+        min-height: 560px;
+        border-radius: 30px;
+        padding: 22px;
+        background: rgba(255, 255, 255, 0.6);
+        border: 1px solid rgba(15, 23, 32, 0.06);
+        box-shadow: var(--shadow-soft);
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .workflow-step::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at top left, rgba(255, 255, 255, 0.4), transparent 28%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 34%);
+        pointer-events: none;
+      }
+
+      .workflow-meta {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        gap: 8px;
+      }
+
+      .workflow-number {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        background: rgba(15, 23, 32, 0.92);
+        color: white;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .workflow-meta h3 {
+        margin: 0;
+        font-size: 24px;
+        line-height: 1.15;
+        letter-spacing: -0.03em;
+      }
+
+      .workflow-meta p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.75;
+      }
+
+      .workflow-frame {
+        position: relative;
+        z-index: 1;
+        flex: 1;
+        overflow: hidden;
+        border-radius: 24px;
+        border: 1px solid rgba(15, 23, 32, 0.08);
+        background: rgba(255, 255, 255, 0.82);
+        min-height: 320px;
+      }
+
+      .workflow-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        filter: saturate(1.02) contrast(1.02);
+      }
+
+      .workflow-frame.step-capture img {
+        object-position: 14% 34%;
+        transform: scale(1.34);
+      }
+
+      .workflow-frame.step-occlusion img {
+        object-position: 52% 46%;
+        transform: scale(1.26);
+      }
+
+      .workflow-frame.step-ai img {
+        object-position: 88% 48%;
+        transform: scale(1.3);
+      }
+
+      .workflow-callout {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        bottom: 18px;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid rgba(15, 23, 32, 0.08);
+        box-shadow: 0 12px 28px rgba(15, 23, 32, 0.08);
+        backdrop-filter: blur(16px);
+      }
+
+      .workflow-callout strong {
+        font-size: 13px;
+        line-height: 1.35;
+      }
+
+      .workflow-callout span {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+
+      .demo-shell {
+        display: grid;
+        grid-template-columns: minmax(360px, 0.96fr) minmax(0, 1.24fr);
+        gap: 18px;
+        align-items: start;
+      }
+
+      .demo-stage {
+        order: 2;
+        position: relative;
+        overflow: hidden;
+        min-height: 620px;
+        border-radius: 34px;
+        padding: 18px;
+        background: rgba(255, 255, 255, 0.62);
+        border: 1px solid rgba(15, 23, 32, 0.07);
+        box-shadow: var(--shadow-soft);
+      }
+
+      .demo-stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at top left, rgba(255, 255, 255, 0.42), transparent 26%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 28%);
+        pointer-events: none;
+      }
+
+      .demo-window {
+        position: relative;
+        z-index: 1;
+        overflow: hidden;
+        height: 100%;
+        min-height: 580px;
+        border-radius: 28px;
+        border: 1px solid rgba(15, 23, 32, 0.08);
+        background: rgba(250, 248, 244, 0.95);
+        box-shadow: 0 18px 40px rgba(17, 24, 31, 0.08);
+      }
+
+      .demo-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 18px 12px;
+        border-bottom: 1px solid rgba(15, 23, 32, 0.06);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(247, 244, 239, 0.84));
+      }
+
+      .demo-topbar strong {
+        display: block;
+        font-size: 13px;
+        line-height: 1.35;
+      }
+
+      .demo-topbar span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .demo-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 999px;
+        background: rgba(15, 23, 32, 0.06);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .demo-pill::before {
+        content: "";
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        background: #ff7d50;
+        box-shadow: 0 0 0 4px rgba(255, 125, 80, 0.16);
+      }
+
+      .demo-viewport {
+        position: relative;
+        height: calc(100% - 65px);
+        min-height: 560px;
+        overflow: hidden;
+        padding: 18px;
+        background:
+          radial-gradient(circle at top left, rgba(255, 255, 255, 0.4), transparent 18%),
+          linear-gradient(180deg, rgba(244, 241, 235, 0.6), rgba(236, 231, 223, 0.2));
+      }
+
+      .demo-shot {
+        position: absolute;
+        inset: 18px;
+        width: calc(100% - 36px);
+        height: calc(100% - 36px);
+        object-fit: contain;
+        object-position: center;
+        transition: opacity 220ms ease, transform 420ms ease, filter 420ms ease;
+        filter: saturate(1.03) contrast(1.03);
+        opacity: 1;
+      }
+
+      .demo-shot.is-swapping {
+        opacity: 0.28;
+        transform: scale(1.012);
+      }
+
+      .demo-hotspot {
+        position: absolute;
+        z-index: 2;
+        display: none;
+        padding: 12px 14px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.93);
+        border: 1px solid rgba(15, 23, 32, 0.08);
+        box-shadow: 0 18px 32px rgba(17, 24, 31, 0.12);
+        backdrop-filter: blur(14px);
+        max-width: 280px;
+      }
+
+      .demo-hotspot strong {
+        display: block;
+        font-size: 13px;
+        line-height: 1.35;
+      }
+
+      .demo-hotspot span {
+        display: block;
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+
+      .demo-hotspot::after {
+        content: "";
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        background: #111827;
+        box-shadow: 0 0 0 8px rgba(17, 24, 39, 0.12);
+      }
+
+      .demo-stage[data-scene="build"] .demo-hotspot[data-scene="build"],
+      .demo-stage[data-scene="study"] .demo-hotspot[data-scene="study"],
+      .demo-stage[data-scene="ai"] .demo-hotspot[data-scene="ai"] {
+        display: block;
+      }
+
+      .demo-hotspot[data-scene="build"] {
+        right: 24px;
+        top: 24px;
+      }
+
+      .demo-hotspot[data-scene="build"]::after {
+        left: -18px;
+        bottom: 22px;
+      }
+
+      .demo-hotspot[data-scene="study"] {
+        left: 28px;
+        bottom: 28px;
+      }
+
+      .demo-hotspot[data-scene="study"]::after {
+        right: -20px;
+        top: -12px;
+      }
+
+      .demo-hotspot[data-scene="ai"] {
+        left: 28px;
+        bottom: 28px;
+      }
+
+      .demo-hotspot[data-scene="ai"]::after {
+        right: -20px;
+        top: -10px;
+      }
+
+      .demo-panel {
+        order: 1;
+        display: grid;
+        gap: 14px;
+        align-content: start;
+        position: sticky;
+        top: 20px;
+      }
+
+      .demo-hint {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(40, 102, 255, 0.1);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .demo-hint::before {
+        content: "↳";
+        font-size: 14px;
+        line-height: 1;
+      }
+
+      .demo-card {
+        border-radius: 28px;
+        border: 1px solid rgba(15, 23, 32, 0.06);
+        background: rgba(255, 255, 255, 0.62);
+        box-shadow: var(--shadow-soft);
+        padding: 22px;
+      }
+
+      .demo-card span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .demo-card h3 {
+        margin: 10px 0 0;
+        font-size: 26px;
+        line-height: 1.1;
+        letter-spacing: -0.04em;
+      }
+
+      .demo-card p {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.8;
+      }
+
+      .demo-steps {
+        display: grid;
+        gap: 12px;
+      }
+
+      .demo-step-button {
+        width: 100%;
+        text-align: left;
+        padding: 18px;
+        border-radius: 22px;
+        border: 1px solid rgba(15, 23, 32, 0.08);
+        background: rgba(255, 255, 255, 0.78);
+        color: var(--text);
+        transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+        cursor: pointer;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 14px;
+        align-items: center;
+        min-height: 104px;
+      }
+
+      .demo-step-button:hover {
+        transform: translateY(-1px);
+        border-color: rgba(15, 23, 32, 0.16);
+        background: rgba(255, 255, 255, 0.92);
+      }
+
+      .demo-step-button.active {
+        border-color: rgba(15, 23, 32, 0.18);
+        background: rgba(255, 255, 255, 0.95);
+        box-shadow: 0 14px 28px rgba(15, 23, 32, 0.08);
+        transform: translateY(-1px);
+      }
+
+      .demo-step-index {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(15, 23, 32, 0.08);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 800;
+        flex-shrink: 0;
+        margin-top: 0;
+        line-height: 1;
+      }
+
+      .demo-step-button.active .demo-step-index {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .demo-step-text {
+        min-width: 0;
+      }
+
+      .demo-step-button strong {
+        display: block;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+
+      .demo-step-text span {
+        display: block;
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.55;
+        letter-spacing: normal;
+        text-transform: none;
+      }
+
+      .demo-step-action {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 10px;
+        border-radius: 999px;
+        background: rgba(15, 23, 32, 0.05);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .demo-step-action::after {
+        content: "›";
+        font-size: 14px;
+        line-height: 1;
+      }
+
+      .demo-step-button.active .demo-step-action {
+        background: rgba(40, 102, 255, 0.1);
+        color: var(--accent);
+      }
+
+      .demo-scene-copy {
+        min-height: 144px;
+      }
+
+      .demo-scene-copy strong {
+        display: block;
+        font-size: 18px;
+        line-height: 1.4;
+      }
+
+      .demo-scene-copy p {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.75;
+      }
+
+      .demo-scene-list {
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 8px;
+      }
+
+      .demo-scene-list li {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      .demo-scene-list li::before {
+        content: "•";
+        margin-right: 8px;
+        color: var(--text);
+      }
+
+      .channel-card,
+      .info-card {
+        border-radius: 28px;
+        border: 1px solid rgba(15, 23, 32, 0.06);
+        background: rgba(255, 255, 255, 0.54);
+        box-shadow: var(--shadow-soft);
+        backdrop-filter: blur(14px);
+      }
+
+      .channel-card {
+        padding: 28px;
+      }
+
+      .channel-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .community-card {
+        display: block;
+        margin-top: 14px;
+        padding: 20px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.58);
+        border: 1px solid rgba(15, 23, 32, 0.06);
+      }
+
+      .community-card span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+
+      .community-card strong {
+        display: block;
+        font-size: 22px;
+        line-height: 1.25;
+        letter-spacing: -0.03em;
+      }
+
+      .community-card p {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.7;
+      }
+
+      .community-eyebrow {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .community-actions {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .community-board {
+        display: grid;
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+        gap: 14px;
+        margin-top: 18px;
+      }
+
+      .community-panel {
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.62);
+        border: 1px solid rgba(15, 23, 32, 0.06);
+        padding: 16px;
+      }
+
+      .community-panel h3 {
+        margin: 0 0 12px;
+        font-size: 14px;
+        letter-spacing: -0.02em;
+      }
+
+      .community-status {
+        margin: 0 0 12px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.7;
+      }
+
+      .community-form {
+        display: grid;
+        gap: 10px;
+      }
+
+      .community-form input,
+      .community-form textarea {
+        width: 100%;
+        border: 1px solid rgba(15, 23, 32, 0.08);
+        background: rgba(255, 255, 255, 0.78);
+        color: var(--text);
+        border-radius: 16px;
+        padding: 12px 14px;
+        font: inherit;
+        outline: none;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .community-form textarea {
+        min-height: 128px;
+        resize: vertical;
+      }
+
+      .community-form input:focus,
+      .community-form textarea:focus {
+        border-color: rgba(15, 23, 32, 0.16);
+        box-shadow: 0 0 0 4px rgba(17, 24, 39, 0.06);
+      }
+
+      .community-form .button {
+        width: 100%;
+      }
+
+      .community-list {
+        display: grid;
+        gap: 10px;
+        max-height: none;
+        overflow: visible;
+        padding-right: 0;
+      }
+
+      .community-post {
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.84);
+        border: 1px solid rgba(15, 23, 32, 0.06);
+        padding: 14px 15px;
+      }
+
+      .community-post-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+
+      .community-post strong {
+        font-size: 13px;
+      }
+
+      .community-post time {
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .community-post p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.75;
+        white-space: pre-wrap;
+      }
+
+      .community-empty {
+        border-radius: 18px;
+        border: 1px dashed rgba(15, 23, 32, 0.12);
+        padding: 18px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.7;
+      }
+
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .channel {
+        padding: 18px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.58);
+        border: 1px solid rgba(15, 23, 32, 0.06);
+      }
+
+      .channel span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+
+      .channel strong {
+        display: block;
+        font-size: 22px;
+        line-height: 1.25;
+        letter-spacing: -0.03em;
+      }
+
+      .channel p {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.7;
+      }
+
+      .info-card {
+        padding: 10px;
+      }
+
+      .tabs {
+        display: inline-flex;
+        gap: 8px;
+        padding: 10px;
+      }
+
+      .tab {
+        border: 0;
+        border-radius: 999px;
+        padding: 10px 14px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+
+      .tab.active {
+        background: white;
+        color: var(--text);
+        box-shadow: 0 10px 24px rgba(15, 23, 32, 0.08);
+      }
+
+      .tab-panel {
+        display: none;
+        padding: 12px 18px 20px;
+      }
+
+      .tab-panel.active {
+        display: block;
+      }
+
+      .panel-inner {
+        border-radius: 22px;
+        padding: 22px;
+        background: rgba(255, 255, 255, 0.68);
+        border: 1px solid rgba(15, 23, 32, 0.06);
+      }
+
+      .panel-inner h2 {
+        margin: 0 0 14px;
+        font-size: 16px;
+        letter-spacing: -0.02em;
+      }
+
+      .panel-inner p,
+      .panel-inner li {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.8;
+      }
+
+      .panel-inner ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+
+      .panel-stack {
+        display: grid;
+        gap: 14px;
+      }
+
+      .fineprint {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0 4px 28px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      @media (max-width: 980px) {
+        .nav {
+          padding: 18px 0 10px;
+        }
+
+        .nav-links {
+          display: none;
+        }
+
+        .hero-copy {
+          padding: 56px 28px 12px;
+        }
+
+        .visual-wrap {
+          padding: 12px 14px 14px;
+        }
+
+        .hero-brand-stage {
+          padding: 26px 18px 18px;
+        }
+
+        .hero-brand-pills {
+          grid-template-columns: 1fr;
+        }
+
+        .footer-block,
+        .channel-grid,
+        .community-board {
+          grid-template-columns: 1fr;
+        }
+
+        .workflow-step {
+          min-height: auto;
+        }
+
+        .workflow-frame {
+          min-height: 280px;
+        }
+
+        .demo-shell {
+          grid-template-columns: 1fr;
+        }
+
+        .demo-stage {
+          order: 1;
+          min-height: 540px;
+        }
+
+        .demo-window {
+          min-height: 520px;
+        }
+
+        .demo-viewport {
+          min-height: 440px;
+        }
+
+        .demo-hotspot {
+          max-width: 220px;
+        }
+
+        .demo-panel {
+          order: 2;
+          position: static;
+        }
+
+        .demo-step-button {
+          grid-template-columns: auto 1fr;
+        }
+
+        .demo-step-action {
+          display: none;
+        }
+
+        .channel-card {
+          padding: 18px;
+        }
+
+        .community-eyebrow {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .shell {
+          width: min(100vw - 20px, 1400px);
+        }
+
+        .hero-frame {
+          border-radius: 28px;
+        }
+
+        h1 {
+          font-size: 42px;
+        }
+
+        .subline {
+          font-size: 15px;
+        }
+
+        .button {
+          width: 100%;
+        }
+
+        .hero-actions {
+          flex-direction: column;
+        }
+
+        .fineprint {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="nav">
+        <a class="brand" href="#top" aria-label="Camto 홈">
+          <img class="brand-mark" src="./assets/camto-mark.svg" alt="" />
+          <span>Camto</span>
+        </a>
+        <nav class="nav-links">
+          <a href="#download">Download</a>
+          <a href="#workflow">Workflow</a>
+          <a href="#support">Support</a>
+        </nav>
+      </header>
+
+      <main id="top" class="hero">
+        <section class="hero-frame">
+          <div class="hero-copy">
+            <p class="eyebrow">Desktop Study App</p>
+            <h1>Read. Mark. Recall.</h1>
+            <p class="subline">Camto는 읽고, 가리고, 바로 복습으로 이어지는 학습 흐름을 한 화면 안에 정리합니다.</p>
+            <div id="download" class="hero-actions">
+              <a class="button primary" href="https://github.com/dongwook9805/vibestudying-releases/releases/download/v2.0.26/Camto-2.0.26-arm64.dmg">
+                Mac 다운로드
+              </a>
+            </div>
+          </div>
+
+          <div class="visual-wrap">
+            <div class="hero-brand-stage" aria-label="Camto 핵심 흐름">
+              <img class="hero-brand-mark" src="./assets/camto-mark.svg" alt="" />
+              <div class="hero-brand-copy">
+                <span>Camto Workflow</span>
+                <strong>자료를 복습 흐름으로 바꾸는 가장 짧은 경로</strong>
+                <p>PDF를 읽고, 필요한 구조를 가리고, 학습 중 AI에게 바로 질문하는 흐름까지 한 번에 이어집니다.</p>
+              </div>
+              <div class="hero-brand-pills">
+                <div class="hero-brand-pill">
+                  <strong>Capture to Card</strong>
+                  <span>자료 위에서 바로 구조를 잡고 카드로 저장합니다.</span>
+                </div>
+                <div class="hero-brand-pill">
+                  <strong>Occlusion Study</strong>
+                  <span>가린 영역을 하나씩 열며 위치와 이름을 함께 외웁니다.</span>
+                </div>
+                <div class="hero-brand-pill">
+                  <strong>AI in Context</strong>
+                  <span>학습 중 같은 카드 맥락에서 바로 팁과 구분 포인트를 받습니다.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </section>
+      </main>
+
+      <section id="workflow" class="workflow">
+        <div class="workflow-shell">
+          <header class="workflow-header">
+            <span>How It Works</span>
+            <h2>실제 공부 흐름을 그대로 눌러보며 따라가 보세요.</h2>
+            <p>아래 세 장은 모두 실제 Camto 화면입니다. 카드 만들기, 가리기 학습, AI 질문 장면이 그대로 전환됩니다.</p>
+          </header>
+
+          <div class="demo-shell">
+            <section class="demo-stage" id="interactive-demo" data-scene="build" aria-live="polite">
+              <div class="demo-window">
+                <div class="demo-topbar">
+                  <div>
+                    <strong>Camto 실제 사용 흐름</strong>
+                    <span>카드 만들기 → 가리기 학습 → AI 팁</span>
+                  </div>
+                  <div class="demo-pill">실제 앱 화면</div>
+                </div>
+                <div class="demo-viewport">
+                  <img
+                    class="demo-shot"
+                    id="demo-shot"
+                    src="./assets/demo-mandible-build-real.png"
+                    alt="Camto에서 이미지 가리기 카드를 만드는 실제 화면"
+                  />
+                  <div class="demo-hotspot" data-scene="build">
+                    <strong>자료 위에서 바로 카드 만들기</strong>
+                    <span>실제 이미지 가리기 카드 모달에서 라벨 박스를 잡고 저장 직전까지 다듬는 장면입니다.</span>
+                  </div>
+                  <div class="demo-hotspot" data-scene="study">
+                    <strong>학습하기에서 바로 복습</strong>
+                    <span>가려진 구조를 하나씩 열면서 위치와 이름을 같이 외우는 실제 학습 화면입니다.</span>
+                  </div>
+                  <div class="demo-hotspot" data-scene="ai">
+                    <strong>같은 카드 맥락에서 바로 질문</strong>
+                    <span>학습 중 AI를 열고 해부 팁을 받는 실제 카드 학습 화면입니다.</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <aside class="demo-panel">
+              <section class="demo-card">
+                <span>Workflow</span>
+                <h3>아래 단계 카드를 누르면 장면이 바뀝니다.</h3>
+                <p>설명보다 먼저 실제 앱 흐름이 보이게, 자료를 읽고 복습하는 장면 그대로 넣었습니다.</p>
+                <div class="demo-hint">아래 단계 카드를 클릭해 보세요</div>
+              </section>
+
+              <section class="demo-steps" role="tablist" aria-label="Camto workflow steps">
+                <button class="demo-step-button active" type="button" data-scene-trigger="build" role="tab" aria-selected="true">
+                  <span class="demo-step-index">1</span>
+                  <span class="demo-step-text">
+                    <strong>이미지 가리기 카드 만들기</strong>
+                    <span>실제 자료 위에서 가릴 구조를 정하고 카드로 저장</span>
+                  </span>
+                  <span class="demo-step-action">눌러보기</span>
+                </button>
+                <button class="demo-step-button" type="button" data-scene-trigger="study" role="tab" aria-selected="false">
+                  <span class="demo-step-index">2</span>
+                  <span class="demo-step-text">
+                    <strong>이미지 가리기 카드로 공부하기</strong>
+                    <span>가린 라벨을 하나씩 열며 구조명과 위치를 떠올리기</span>
+                  </span>
+                  <span class="demo-step-action">눌러보기</span>
+                </button>
+                <button class="demo-step-button" type="button" data-scene-trigger="ai" role="tab" aria-selected="false">
+                  <span class="demo-step-index">3</span>
+                  <span class="demo-step-text">
+                    <strong>학습 중 AI에게 해부 팁 묻기</strong>
+                    <span>외우는 법, 헷갈리는 구조 차이, 시험 포인트 바로 질문</span>
+                  </span>
+                  <span class="demo-step-action">눌러보기</span>
+                </button>
+              </section>
+
+              <section class="demo-card demo-scene-copy" id="demo-scene-copy">
+                <strong>자료를 보다가 바로 카드 생성으로 들어갑니다.</strong>
+                <p>실제 이미지 가리기 카드 모달에서 필요한 구조만 골라 가리고, 박스를 다듬은 뒤 그대로 저장합니다.</p>
+                <ul class="demo-scene-list">
+                  <li>자료를 보다가 바로 카드 생성으로 이동</li>
+                  <li>가릴 구조 박스를 직접 조정하고 저장</li>
+                  <li>저장한 카드는 곧바로 학습 화면으로 이어짐</li>
+                </ul>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="footer-block">
+        <div class="channel-card">
+          <div class="channel-grid">
+            <article class="channel">
+              <span>Mac</span>
+              <strong>Direct Download</strong>
+              <p>.dmg 설치 후 앱 안에서 자동 업데이트됩니다.</p>
+            </article>
+          </div>
+
+          <div class="community-card">
+            <div class="community-eyebrow">
+              <div>
+                <span>Community</span>
+                <strong>Feedback Board</strong>
+                <p>홈페이지에서 바로 남기고, 홈페이지에서 바로 봅니다.</p>
+              </div>
+              <div class="community-actions">
+                <a class="button secondary" href="mailto:donguk9805@gmail.com">직접 문의</a>
+              </div>
+            </div>
+
+            <div class="community-board">
+              <section class="community-panel">
+                <h3>피드백 남기기</h3>
+                <p class="community-status" id="community-status">피드백 보드를 불러오는 중입니다.</p>
+                <form class="community-form" id="community-form">
+                  <label class="visually-hidden" for="community-nickname">이름</label>
+                  <input id="community-nickname" name="nickname" type="text" maxlength="40" placeholder="이름 또는 닉네임" />
+                  <label class="visually-hidden" for="community-message">피드백</label>
+                  <textarea
+                    id="community-message"
+                    name="message"
+                    maxlength="600"
+                    placeholder="불편한 점, 추가하고 싶은 기능, 버그를 남겨주세요."
+                    required
+                  ></textarea>
+                  <input class="visually-hidden" name="website" type="text" tabindex="-1" autocomplete="off" />
+                  <button class="button primary" type="submit" id="community-submit">보내기</button>
+                </form>
+              </section>
+
+              <section class="community-panel">
+                <h3>최근 피드백</h3>
+                <div class="community-list" id="community-list">
+                  <div class="community-empty">아직 공개된 피드백이 없습니다.</div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <section id="support" class="info-card">
+          <div class="tabs" role="tablist" aria-label="지원 및 개인정보">
+            <button class="tab active" type="button" data-tab="support" role="tab" aria-selected="true">지원</button>
+            <button class="tab" type="button" data-tab="privacy" role="tab" aria-selected="false">개인정보</button>
+          </div>
+
+          <div class="tab-panel active" data-panel="support" role="tabpanel">
+            <div class="panel-inner panel-stack">
+              <div>
+                <h2>Support</h2>
+                <p>문의: <a href="mailto:donguk9805@gmail.com">donguk9805@gmail.com</a></p>
+              </div>
+              <div>
+              <p>Camto direct 배포본은 GitHub Releases를 통해 제공됩니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="privacy" role="tabpanel">
+            <div class="panel-inner panel-stack">
+              <div>
+                <h2>Privacy</h2>
+                <p>문서, 필기, 노트, 플래시카드 데이터는 기본적으로 사용자 기기에 저장됩니다.</p>
+              </div>
+              <div>
+                <ul>
+                  <li>광고 SDK를 사용하지 않습니다.</li>
+                  <li>계정 로그인 없이 기본 기능을 사용할 수 있습니다.</li>
+                  <li>AI 기능 사용 시 선택한 텍스트나 이미지가 외부 AI 서비스로 전송될 수 있습니다.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <footer class="fineprint">
+        <span>Camto</span>
+        <span>Mac direct download</span>
+      </footer>
+    </div>
+
+    <script src="./community-config.js?v=20260404-2"></script>
+    <script>
+      const tabs = Array.from(document.querySelectorAll(".tab"));
+      const panels = Array.from(document.querySelectorAll(".tab-panel"));
+      const communityConfig = window.CAMTO_COMMUNITY_CONFIG || {};
+      const communityStatus = document.getElementById("community-status");
+      const communityList = document.getElementById("community-list");
+      const communityForm = document.getElementById("community-form");
+      const communitySubmit = document.getElementById("community-submit");
+      const communityEndpoint = String(communityConfig.endpoint || "").trim();
+      const isCommunityConfigured = Boolean(communityEndpoint);
+      let communityRequestId = 0;
+      const demoRoot = document.getElementById("interactive-demo");
+      const demoCopy = document.getElementById("demo-scene-copy");
+      const demoShot = document.getElementById("demo-shot");
+      const demoTriggers = Array.from(document.querySelectorAll("[data-scene-trigger]"));
+      const demoScenes = {
+        build: {
+          title: "자료를 보다가 바로 카드 생성으로 들어갑니다.",
+          body: "실제 이미지 가리기 카드 모달에서 필요한 구조만 가리고, 박스를 다듬은 뒤 바로 저장합니다.",
+          image: "./assets/demo-mandible-build-real.png",
+          alt: "Camto에서 이미지 가리기 카드를 만드는 실제 화면",
+          bullets: [
+            "자료를 보던 흐름 안에서 바로 카드 생성",
+            "가릴 구조 박스를 직접 조정하고 저장",
+            "저장한 카드는 곧바로 학습하기로 이어짐",
+          ],
+        },
+        study: {
+          title: "이미지 가리기 카드로 바로 복습합니다.",
+          body: "학습하기로 넘어가면 구조를 떠올린 뒤 가리기 영역을 하나씩 열며 반복 복습할 수 있습니다.",
+          image: "./assets/demo-mandible-study-real.png",
+          alt: "Camto에서 실제 이미지 가리기 카드로 복습하는 화면",
+          bullets: [
+            "라벨을 가린 상태로 구조명과 위치를 먼저 떠올리기",
+            "Space 중심으로 빠르게 열고 확인하는 흐름",
+            "해부 그림처럼 시각 기억이 중요한 과목에 맞춘 복습 방식",
+          ],
+        },
+        ai: {
+          title: "옆 AI에서 암기 팁과 구분 포인트를 바로 받습니다.",
+          body: "카드 공부 중 막히면 같은 카드 맥락에서 바로 질문하고, 외우는 법이나 차이점을 이어서 정리할 수 있습니다.",
+          image: "./assets/demo-mandible-ai-real.png",
+          alt: "Camto에서 이미지 가리기 카드 학습 중 AI 팁을 받는 실제 화면",
+          bullets: [
+            "학습 중 카드 맥락을 유지한 채 바로 질문",
+            "헷갈리는 구조 차이와 시험 포인트 정리",
+            "암기 팁을 채팅 기록으로 남겨 다음 복습에도 재사용",
+          ],
+        },
+      };
+
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const target = tab.dataset.tab;
+
+          tabs.forEach((item) => {
+            const isActive = item === tab;
+            item.classList.toggle("active", isActive);
+            item.setAttribute("aria-selected", String(isActive));
+          });
+
+          panels.forEach((panel) => {
+            panel.classList.toggle("active", panel.dataset.panel === target);
+          });
+        });
+      });
+
+      function renderDemoScene(scene) {
+        if (!demoRoot || !demoCopy || !demoShot || !demoScenes[scene]) return;
+        const payload = demoScenes[scene];
+        demoRoot.dataset.scene = scene;
+        demoShot.classList.add("is-swapping");
+        window.setTimeout(() => {
+          demoShot.src = payload.image;
+          demoShot.alt = payload.alt;
+          demoShot.classList.remove("is-swapping");
+        }, 110);
+        demoCopy.innerHTML = `
+          <strong>${payload.title}</strong>
+          <p>${payload.body}</p>
+          <ul class="demo-scene-list">
+            ${payload.bullets.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
+          </ul>
+        `;
+
+        demoTriggers.forEach((button) => {
+          const isActive = button.dataset.sceneTrigger === scene;
+          button.classList.toggle("active", isActive);
+          button.setAttribute("aria-selected", String(isActive));
+        });
+      }
+
+      demoTriggers.forEach((button) => {
+        button.addEventListener("click", () => {
+          const scene = button.dataset.sceneTrigger;
+          if (scene) renderDemoScene(scene);
+        });
+      });
+
+      renderDemoScene("build");
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatCommunityDate(value) {
+        try {
+          return new Intl.DateTimeFormat("ko-KR", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+          }).format(new Date(value));
+        } catch (error) {
+          return "";
+        }
+      }
+
+      function setCommunityStatus(message) {
+        if (communityStatus) {
+          communityStatus.textContent = message;
+        }
+      }
+
+      function renderCommunityPosts(posts) {
+        if (!communityList) return;
+
+        if (!posts.length) {
+          communityList.innerHTML = '<div class="community-empty">아직 공개된 피드백이 없습니다.</div>';
+          return;
+        }
+
+        communityList.innerHTML = posts.map((post) => `
+          <article class="community-post">
+            <div class="community-post-header">
+              <strong>${escapeHtml(post.nickname || "익명")}</strong>
+              <time>${escapeHtml(formatCommunityDate(post.created_at))}</time>
+            </div>
+            <p>${escapeHtml(post.message || "")}</p>
+          </article>
+        `).join("");
+      }
+
+      function requestCommunityPostsJsonp() {
+        return new Promise((resolve, reject) => {
+          const callbackName = `__camtoFeedback${Date.now()}${communityRequestId++}`;
+          const script = document.createElement("script");
+          const cleanup = () => {
+            delete window[callbackName];
+            script.remove();
+          };
+
+          window[callbackName] = (payload) => {
+            cleanup();
+            resolve(payload);
+          };
+
+          script.onerror = () => {
+            cleanup();
+            reject(new Error("피드백 보드를 불러오지 못했습니다."));
+          };
+
+          script.src = `${communityEndpoint}?action=list&callback=${callbackName}&_=${Date.now()}`;
+          document.body.appendChild(script);
+        });
+      }
+
+      async function loadCommunityPosts() {
+        if (!isCommunityConfigured) {
+          setCommunityStatus("피드백 보드 연결 전입니다. 지금은 문의 메일로 먼저 받고 있습니다.");
+          renderCommunityPosts([]);
+          if (communitySubmit) {
+            communitySubmit.disabled = true;
+            communitySubmit.classList.add("disabled");
+          }
+          return;
+        }
+
+        setCommunityStatus("최근 피드백을 불러오는 중입니다.");
+
+        try {
+          const payload = await requestCommunityPostsJsonp();
+          if (!payload || !payload.ok) {
+            throw new Error("피드백 목록을 불러오지 못했습니다.");
+          }
+
+          const posts = Array.isArray(payload.posts) ? payload.posts : [];
+          renderCommunityPosts(Array.isArray(posts) ? posts : []);
+          setCommunityStatus("누구나 바로 피드백을 남길 수 있습니다.");
+        } catch (error) {
+          setCommunityStatus("피드백 보드를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.");
+        }
+      }
+
+      if (communityForm) {
+        communityForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          if (!isCommunityConfigured || !communitySubmit) return;
+
+          const formData = new FormData(communityForm);
+          const nickname = String(formData.get("nickname") || "").trim().slice(0, 40);
+          const message = String(formData.get("message") || "").trim().slice(0, 600);
+          const website = String(formData.get("website") || "").trim();
+
+          if (website) return;
+
+          if (!message) {
+            setCommunityStatus("피드백 내용을 입력해주세요.");
+            return;
+          }
+
+          communitySubmit.disabled = true;
+          setCommunityStatus("피드백을 저장하는 중입니다.");
+
+          try {
+            await fetch(communityEndpoint, {
+              method: "POST",
+              mode: "no-cors",
+              headers: {
+                "Content-Type": "text/plain;charset=utf-8",
+              },
+              body: JSON.stringify({
+                nickname: nickname || "익명",
+                message,
+                page_url: window.location.href,
+              }),
+            });
+            communityForm.reset();
+            setCommunityStatus("피드백을 남겼습니다. 목록에 반영하는 중입니다.");
+            window.setTimeout(() => {
+              loadCommunityPosts();
+            }, 1200);
+          } catch (error) {
+            setCommunityStatus("피드백 저장에 실패했습니다. 잠시 후 다시 시도해주세요.");
+          } finally {
+            communitySubmit.disabled = false;
+          }
+        });
+      }
+
+      loadCommunityPosts();
+    </script>
+  </body>
+</html>
