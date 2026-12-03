@@ -74,3 +74,7 @@ window.CAMTO_COMMUNITY_CONFIG = {
 - 공개 여부: 시트의 `status`가 `public`인 항목만 홈페이지에 보입니다
 
 즉 피드백을 숨기고 싶으면 해당 행의 `status`를 `hidden`으로 바꾸면 됩니다.
+
+
+## 주소 안내 (2026-12-03)
+`camto.ai.kr`(www 없는 주소)은 `https://www.camto.ai.kr`(치과위생사 단기 공고 모아보기)로 자동 이동합니다. 예전 학습 앱 소개 페이지는 `study-app.html`에 보관되어 있습니다.
